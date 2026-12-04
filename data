@@ -1,0 +1,48 @@
+---
+claimed_at: 2026-12-04T11:17:35Z
+claimed_by: ct-1204
+class: standard
+completed: 2026-12-04T11:17:35Z
+created: 2026-12-04T09:03:43Z
+id: 6
+priority: high
+started: 2026-12-04T11:17:35Z
+status: done
+tags:
+- cpantesters
+- tests
+title: '0.001 CPAN Testers: the FAIL reports of WWW-VastAI 0.001'
+updated: 2026-12-04T11:17:35Z
+---
+
+WWW-VastAI 0.001 on CPAN Testers (2026-12-04): 8 FAIL, 233 PASS. The causes below are grouped by the first failing file and its first message; they are leads, not findings.
+
+Groups (count, first failing file :: first message; perl/OS):
+  7x t/accounts.t :: Can't locate object method "query_param" via package "URI::https" at …/WWW/VastAI/Role/HTTP.pm line 54.
+     5.20.0/linux, 5.22.2/linux, 5.24.0/linux, 5.24.2/freebsd, 5.32.1/linux(2), 5.34.0/linux
+  1x t/90-live-vastai.t :: Bareword found where operator expected at …/WWW/VastAI/Offer.pm line 90, near "<#kubernetes> on"
+     5.8.9/freebsd
+
+Coordinator's reading: 7x: URI::https has no query_param: the query_param methods come from URI::QueryParam, which older URI versions do not load by themselves. Load it explicitly or raise the URI floor. perl 5.8.9: declare the real minimum perl.
+
+Commits on main since 0.001 that touch a failing test file (may already cover a cause; confirm against the reports):
+t/accounts.t
+  3ac18e5 Expand synchronous Vast.ai API coverage
+t/instances.t
+  3ac18e5 Expand synchronous Vast.ai API coverage
+t/serverless.t
+  3ac18e5 Expand synchronous Vast.ai API coverage
+
+Done: every cause either fixed here (test red before, green after) or shown to be fixed on main already (name the commit) or a genuine platform limit (skip with reason, only there). Full suite green.
+
+2026-12-04 10:24 WIP: Cause 1 (7x query_param on URI::https; reports 898d6526, f1b258ae read in full; smokers had URI 1.71/1.72/5.08/5.09/5.10): already fixed on main by b7ad72e (k3) - Role::HTTP loads URI::QueryParam explicitly. t/query-params.t goes red when that line is removed (checked locally on perl 5.40). Container proof with perl 5.22 + real URI 5.10 pending. Cause 2 (1x perl 5.8.9, report 62250532 read in full): the defined-or operator // (5.10+) - perl 5.8 parses it as an empty search pattern and runs into the POD. Sites: lib Offer.pm:10, SSHKey.pm:10; t/lib Mock.pm:54, Live.pm:73,87,88. 0.001 META declared no perl minimum.
+
+2026-12-04 10:27 WIP cause 2 decision: rewrite instead of a perl floor. Only six // sites (2 in lib, 4 in t/lib), the 5.8.9 smoker had every dependency installed and t/http-io.t passed there, so nothing else needs 5.10. Rewritten to defined ?: / List::Util first. New t/perl58-syntax.t walks the optree of every sub (named and anonymous) compiled from lib/ and t/lib/ and fails on dor/dorassign ops - red on the old tree (Offer, SSHKey, Live, Mock), green after. Container proof on perl 5.8 pending (heavy slots busy).
+
+2026-12-04 10:43 Cause 1 container proof (perl 5.22.4, URI 5.10, deps from CPAN): the 0.001 tree dies in t/accounts.t and t/templates.t with exactly the reported 'Can't locate object method "query_param" via package "URI::https" at .../Role/HTTP.pm line 54'; main at e8549dd passes the whole suite (Files=15, Tests=56, PASS). Fixed on main by b7ad72e (k3). A URI 1.71 run follows.
+
+2026-12-04 11:01 Also found: the test files use subtest and done_testing (need Test::More >= 0.96), but the cpanfile declares Test::More without a version. A perl with its core Test::More (5.8.9 ships 0.80, 5.10.1 0.92, 5.12 0.94) fails every test file; no 0.001 report shows it because the smokers had upgraded Test::More. Not fixed here (outside the card).
+
+2026-12-04 11:02 Done on branch ct-1204. Cause 1 (7x query_param): fixed on main by b7ad72e (k3), no new commit - container proof perl 5.22.4 with URI 5.10 and with URI 1.71: 0.001 tree dies in t/accounts.t and t/templates.t with the reported message, main e8549dd PASS (Files=15, Tests=56). Cause 2 (1x perl 5.8.9 defined-or): fixed in 391f577 - rewritten instead of a perl floor (six sites, everything else ran on 5.8). perl 5.8.9 container: main reproduces the reported parse errors, ct-1204 PASS (Files=16, Tests=89, 3 live suites skipped). New t/perl58-syntax.t red on the old tree (Offer, SSHKey, Live, Mock), green after; also green on 5.22. Host perl 5.40: prove -lr t/ PASS, Files=16, Tests=89, live suites skipped (VAST_LIVE_TEST unset).
+
+2026-12-04 11:16 Coordinator follow-up done: 9c19f69 declares Test::More 0.96 in the cpanfile test phase; t/cpanfile.t now asserts it (red on the old cpanfile, green after). perl 5.8.9 container, deps without an upgraded Test::More: (1) core Test::More 0.80 - every test file dies on subtest/done_testing; (2) test requires of the old cpanfile (Test::More~0, cpanm --skip-satisfied) - nothing installed, still red; (3) test requires of the new cpanfile (Test::More~0.96) - Test-Simple 1.302226 installed, Files=16, Tests=90, PASS (3 live suites skipped). Host perl 5.40: prove -lr t/ PASS, Files=16, Tests=90. No Changes entry (Changes has no test-prereq entries). main unchanged at e8549dd, no rebase needed.
