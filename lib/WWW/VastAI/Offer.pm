@@ -7,7 +7,8 @@ extends 'WWW::VastAI::Object';
 
 sub ask_contract_id {
     my ($self) = @_;
-    return $self->data->{ask_contract_id} // $self->data->{id};
+    my $ask_contract_id = $self->data->{ask_contract_id};
+    return defined $ask_contract_id ? $ask_contract_id : $self->data->{id};
 }
 sub gpu_name        { shift->data->{gpu_name} }
 sub num_gpus        { shift->data->{num_gpus} }

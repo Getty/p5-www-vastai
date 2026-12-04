@@ -7,7 +7,8 @@ extends 'WWW::VastAI::Object';
 
 sub key {
     my ($self) = @_;
-    return $self->data->{key} // $self->data->{public_key};
+    my $key = $self->data->{key};
+    return defined $key ? $key : $self->data->{public_key};
 }
 sub created_at { shift->data->{created_at} }
 

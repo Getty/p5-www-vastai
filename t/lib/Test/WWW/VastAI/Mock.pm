@@ -51,7 +51,7 @@ sub _handle {
 
     return WWW::VastAI::HTTPResponse->new(
         status  => 200,
-        content => ref $data ? encode_json($data) : ($data // ''),
+        content => ref $data ? encode_json($data) : (defined $data ? $data : ''),
     );
 }
 

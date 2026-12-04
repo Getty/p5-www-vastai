@@ -28,6 +28,8 @@ Revision history for WWW-VastAI
     - Decode API answers from bytes and guard the JSON parsing, so a body
       with non-ASCII text or a truncated body no longer dies with a JSON
       parser message
+    - Load on perl 5.8: Offer and SSHKey no longer use the defined-or
+      operator, which perl 5.8 cannot parse
 
 0.001     2026-03-12
 

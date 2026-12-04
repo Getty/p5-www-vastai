@@ -4,6 +4,7 @@ use strict;
 use warnings;
 
 use Exporter 'import';
+use List::Util qw(first);
 use LWP::UserAgent;
 use Test::More ();
 use Time::HiRes qw(sleep);
@@ -69,9 +70,11 @@ sub pick_cheapest_offer {
         %filters,
     );
 
-    my ($offer) = sort {
-        ($a->dph_total // 9**9**9) <=> ($b->dph_total // 9**9**9)
-    } @{$offers};
+    my $price = sub {
+        my $dph_total = $_[0]->dph_total;
+        return defined $dph_total ? $dph_total : 9**9**9;
+    };
+    my ($offer) = sort { $price->($a) <=> $price->($b) } @{$offers};
 
     die 'No rentable Vast.ai offers matched the live-test filters' unless $offer;
     return $offer;
@@ -84,8 +87,8 @@ sub public_port_for_instance {
     for my $port (@{$ports}) {
         next unless ref $port eq 'HASH';
 
-        my $private = $port->{private_port} // $port->{PrivatePort} // $port->{container_port};
-        my $public  = $port->{public_port}  // $port->{PublicPort}  // $port->{host_port} // $port->{HostPort} // $port->{port};
+        my $private = first { defined } @{$port}{qw(private_port PrivatePort container_port)};
+        my $public  = first { defined } @{$port}{qw(public_port PublicPort host_port HostPort port)};
         next if defined $internal_port && defined $private && $private != $internal_port;
         return $public if defined $public;
     }
