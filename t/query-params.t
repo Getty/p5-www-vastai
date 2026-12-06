@@ -55,6 +55,13 @@ use strict;
 use warnings;
 use URI;
 
+# The parent hands over a log file: stdout and stderr of the child land there
+# without a shell (and so without shell redirection) in between.
+open my $log, '>', $ARGV[0] or die "cannot write $ARGV[0]: $!";
+open STDOUT, '>&', $log or die "cannot dup stdout: $!";
+open STDERR, '>&', $log or die "cannot dup stderr: $!";
+$| = 1;
+
 my $uri = URI->new('https://console.vast.ai/api/v0/template/');
 delete $URI::_query::{'query_param'} if defined &URI::_query::query_param;
 
@@ -123,8 +130,7 @@ subtest 'query_param does not rely on a transitive URI::QueryParam load' => sub 
     _write_file( File::Spec->catfile( $shim_dir, 'URI', 'QueryParam.pm' ), $SHIM );
     _write_file( $script, $CHILD );
 
-    my $cmd = join ' ', map { "'$_'" } ( $^X, "-I$shim_dir", "-I$LIB_DIR", $script );
-    my $rc  = system("$cmd > '$log_file' 2>&1");
+    my $rc  = system( $^X, "-I$shim_dir", "-I$LIB_DIR", $script, $log_file );
     my $log = _read_file($log_file);
 
     is( $rc, 0, 'Role::HTTP provides query_param on its own' )

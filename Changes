@@ -30,6 +30,9 @@ Revision history for WWW-VastAI
       parser message
     - Load on perl 5.8: Offer and SSHKey no longer use the defined-or
       operator, which perl 5.8 cannot parse
+    - The test suite passes on Windows: perl58-syntax.t loads each module
+      under its %INC key and query-params.t starts its child perl without
+      a shell
 
 0.001     2026-03-12
 

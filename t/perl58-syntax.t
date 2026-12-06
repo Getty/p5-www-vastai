@@ -27,7 +27,10 @@ for my $lib (@LIBS) {
             no_chdir => 1,
             wanted   => sub {
                 return unless /\.pm\z/ && -f $_;
-                my $rel = File::Spec->abs2rel( $File::Find::name, $lib );
+                # %INC keys always use '/', File::Spec paths use '\' on
+                # Windows: a key of the other form makes perl compile the
+                # file a second time.
+                my $rel = join '/', File::Spec->splitdir( File::Spec->abs2rel( $File::Find::name, $lib ) );
                 require $rel;
                 $file_of{ $INC{$rel} } = File::Spec->abs2rel( $File::Find::name, $ROOT );
             },
