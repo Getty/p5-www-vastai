@@ -1,0 +1,26 @@
+---
+class: standard
+completed: 2026-12-06T04:30:06Z
+created: 2026-12-06T04:13:30Z
+id: 7
+priority: high
+started: 2026-12-06T04:30:06Z
+status: done
+tags:
+- windows
+- tests
+title: 'Windows: t/perl58-syntax.t loads the modules twice, t/query-params.t child
+  quoting fails'
+updated: 2026-12-06T04:30:06Z
+---
+
+Pre-release smoke on Windows (Strawberry 5.42.3, machoke, 2026-12-06). The full log is kept by the hub; the brief names it.
+
+1. t/perl58-syntax.t exits 25 without a plan: 'Subroutine workers redefined at ...lib/WWW\VastAI\Endpoint.pm' and finally 'You cannot overwrite a locally defined method (method) with a reader at ...lib/WWW\VastAI\HTTPRequest.pm'; 'Compilation failed in require at t/perl58-syntax.t line 31'. The test loads the files by a path built with \ (or do/require of a path) while the modules are also loaded by name, so Perl sees two %INC keys for one file and compiles it twice.
+2. t/query-params.t: 'Role::HTTP provides query_param on its own' got exit 256 and no child output, preceded by 'The filename, directory name, or volume label syntax is incorrect.': the child perl is started through cmd.exe with POSIX quoting.
+
+Steps: in (1) load each module by its module name (or normalise to the %INC key form lib/WWW/VastAI/...); in (2) start the child without a shell (list form, $^X).
+
+Proof: Linux suite green; the hub reruns Windows.
+
+Commit e872a5d auf ct-1206c. Ursache 1: File::Spec->abs2rel liefert Backslash-Pfade, require legte einen zweiten %INC-Schluessel an, Datei doppelt kompiliert; Fix: Pfad per splitdir/join auf '/' normalisiert. Ursache 2: system() mit String geht durch cmd.exe, POSIX-Quoting und 2>&1 scheitern; Fix: system LIST mit $^X, Kind dupliziert STDOUT/STDERR selbst in die Logdatei. lib unveraendert, daher auf Linux kein roter Test reproduzierbar (Fehler nur unter Windows). Linux: prove -lr t/ gruen (16 Dateien, 90 Tests). Windows-Gegenlauf durch den Hub.
